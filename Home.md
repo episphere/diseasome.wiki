@@ -1,10 +1,19 @@
 # Diseasome SDK Wiki
 
 The **Diseasome SDK** is a JavaScript library and web application for computing
-polygenic risk scores (PRS) from consumer genotype data (23andMe format) and
-PGS Catalog score models. It runs in both the browser and Node.js.
+polygenic risk scores (PRS) from consumer genotype data in
+[23andMe raw genotype format](https://customercare.23andme.com/hc/en-us/articles/212196868-Accessing-Your-Raw-Genetic-Data)
+and score models from the
+[PGS Catalog](https://www.pgscatalog.org/).
 
-Live app: https://lorenasandoval88.github.io/diseasome/
+PGS model metadata are accessed through the
+[PGS Catalog REST API](https://www.pgscatalog.org/rest/), with scoring files
+containing variants, effect alleles, and effect weights available through the
+[PGS Catalog download resources](https://www.pgscatalog.org/downloads/).
+
+It runs in both the browser and Node.js.
+
+**Live app:** https://lorenasandoval88.github.io/diseasome/
 
 ---
 
