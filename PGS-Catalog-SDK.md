@@ -107,3 +107,30 @@ for (const score of breast.slice(0, 5)) {
   files.push(await sdk.pgs.getPgsTxt(score.id));   // sequential so caching + progress work
 }
 ```
+
+---
+
+## 23andMe chip overlap index
+
+The catalog tab can filter and rank models by how well each model's variants are
+covered by the 23andMe **v4** and **v5** genotyping arrays. The overlap fraction
+for every score is read from two static tables shipped in the repo:
+
+- [`data/overlap_0_100_v4.json`](https://github.com/lorenasandoval88/diseasome/blob/main/data/overlap_0_100_v4.json)
+- [`data/overlap_0_100_v5.json`](https://github.com/lorenasandoval88/diseasome/blob/main/data/overlap_0_100_v5.json)
+
+Each entry maps a `pgsId` to an `overlap` value (0–1) plus supporting counts
+(`variantsInFile`, `matched`, …). The UI exposes independent v4 and v5 sliders
+(0–100%) so a user can require, say, ≥80% v5 coverage before a model is shown.
+
+> This index is computed once, offline, from array marker sets rather than from
+> individual genotype data, and is distributed with the application as a static
+> table; no user genotype data is involved at any point in its construction.
+
+The same holds for the **curated 23andMe (v4/v5) marker data** the index is built
+from:
+
+> The curated 23andMe marker sets are derived from the arrays' published marker
+> definitions rather than from individual genotype data, and are distributed with
+> the application as static reference tables; no user genotype data is involved at
+> any point in their construction.

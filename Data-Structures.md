@@ -54,7 +54,11 @@ Columns required by the PRS matchers:
 | `hm_pos` | Harmonized position — join key |
 | `effect_allele` | Allele whose dosage is counted |
 | `other_allele` | Allowed alternative allele when filtering genotypes |
-| `effect_weight` | β applied per effect-allele copy |
+| `effect_weight` | Weight applied per effect-allele copy, used exactly as reported |
+
+`meta.weight_type` states what the weights are (`beta`, `OR`, `HR`, or `NR` when
+the submitter did not report it). The SDK reads it, passes it through, and never
+infers it from the values. `meta.txt` holds the raw `#key=value` header lines.
 
 ---
 
@@ -65,15 +69,37 @@ Returned by `Match2` / `MatchOptimized`.
 ```js
 {
   pgs_id: 'PGS000004',
-  pgsMatchMy23: [ [genomeRow, ..., pgsRow], ... ],  // last element is always the PGS row
+  pgsMatchMy23: [ [genomeRow, pgsRow], ... ],       // MatchOptimized: resolved genome row + PGS row
+                                                    // (Match2: [...genomeRows, pgsRow])
   alleles:       [0, 1, 2, 1, ...],                 // effect-allele dosage per matched locus
   calcRiskScore: [0, 0.041, 0.082, ...],            // dosage × effect_weight
-  PRS: 1.2345,                                      // exp(Σ calcRiskScore)
-  QC: true,
-  QCtext: '',
+  matchType:     ['allele', 'position', ...],       // MatchOptimized only
+
+  PRS: 0.2137,               // Σ calcRiskScore — plain weighted sum, null if nothing matched
+  weightType: 'NR',          // meta.weight_type verbatim; 'NR' = not reported
+
+  totalVariants: 313,
+  matchedVariants: 192,
+  unmatchedVariants: 121,
+  missingGenotypes: 118,     // positionAbsent + noCall + genotypeConflict
+  unmatchedReasons: { positionAbsent: 101, noCall: 15, genotypeConflict: 2, alleleIncompatible: 3 },
+  matchPercent: 61.34,       // matchedVariants / totalVariants × 100
+  weightCoverage: 0.5871,    // Σ|w| matched / Σ|w| total
+
+  alleleMatchCount: 192,     // MatchOptimized only
+  positionOnlyCount: 0,      // MatchOptimized only
   complexity: { bigO: 'O(n + m)', ... }             // MatchOptimized only
 }
 ```
+
+- `PRS` is **not** exponentiated and **not** normalized — it is on the original
+  model's scale. Exponentiate it yourself only when `weightType` is `beta`,
+  `log(OR)`, or `log(HR)`.
+- `PRS` is `null` (not a string) when no variant matched.
+- `weightCoverage` sums **absolute** weights, so positive and negative weights
+  cannot cancel.
+- `QC` / `QCtext` no longer exist; structural failures return an `error` string
+  instead. See [PRS SDK → Migration](PRS-SDK#migration-from-the-qcexp-api).
 
 ### Enriched app result
 
@@ -86,7 +112,8 @@ provenance and display fields before caching it and pushing it onto
   userId, userName, userDate,
   pgsId,
   totalVariants,               // mypgs.dt.length
-  ...matchResult,              // PRS, alleles, calcRiskScore, QC, QCtext, pgsMatchMy23
+  ...matchResult,              // PRS, weightType, alleles, calcRiskScore,
+                               // matchPercent, weightCoverage, pgsMatchMy23, ...
   organized: { ... },          // see below
   pgs:    { cols, dt, meta },
   genome: { cols, variantCount },
@@ -117,11 +144,14 @@ organized.summary;
 //   totalPgsVariants, totalMatched, totalNotMatched,
 //   zeroAlleleCount, oneAlleleCount, twoAlleleCount,
 //   matchRate: '61.34%',
+//   missingGenotypes, weightCoverage, weightType,
 //   PRS, pgsId, trait
 // }
 ```
 
 `summary` is what the PRS results table and the CSV/JSON downloads read from.
+`weightType` and `weightCoverage` travel with the score everywhere so it is never
+displayed or exported bare.
 
 ---
 
@@ -165,6 +195,7 @@ Uploaded files carry `_parsed` (an already-parsed genome) instead of a URL, and
   id: 'PGS000001',
   name: 'PRS77_BC',
   trait_reported: 'Breast cancer',
+  weight_type: 'NR',                             // catalog records only
   variants_number: 77,
   date_release: '2019-10-14',
   local_file: 'data/PGS000001_hmPOS_GRCh37.txt'   // examples only
@@ -172,6 +203,37 @@ Uploaded files carry `_parsed` (an already-parsed genome) instead of a URL, and
 ```
 
 Like users, a score may carry `_parsed` to skip re-fetching.
+
+`EXAMPLE_SCORES` entries are deliberately sparse (no `weight_type`); the UI and
+the **Model Metadata (JSON)** export fall back to the parsed scoring file's
+`meta.weight_type` from `window.loadedPgsTxts`, and finally to `"NR"`.
+
+### Model metadata export
+
+`downloadRiskModelsJson()` emits one object per listed model — the score object
+above (minus internal `_`-prefixed keys such as `_parsed`) plus the full parsed
+header block:
+
+```js
+[{
+  id: 'PGS000001',
+  name: 'PRS77_BC',
+  trait_reported: 'Breast cancer',
+  variants_number: 77,
+  date_release: '2019-10-14',
+  meta: {
+    pgs_id: 'PGS000001', pgs_name: 'PRS77_BC',
+    trait_reported: 'Breast Cancer', trait_efo: 'EFO_0000305',
+    genome_build: 'GRCh38', HmPOS_build: 'GRCh37',
+    weight_type: 'NR', variants_number: '77',
+    txt: ['###PGS CATALOG SCORING FILE ...', ...]   // raw header lines
+  }
+}]
+```
+
+`meta` is `null` for any model whose scoring file has not been parsed yet. The
+variant rows (`dt`) are never included — use **Inspect PGS** or the catalog FTP
+link for those.
 
 ---
 

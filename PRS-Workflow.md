@@ -36,6 +36,11 @@ flowchart TD
 
 Results populate `loadedScores` (metadata) and `window.loadedPgsTxts` (parsed files).
 
+`window.loadedPgsTxts` is what carries each model's full `meta` — including
+`weight_type` — and it is populated **here**, at load time. Calculating PRS is
+not required for the models table or the **Model Metadata (JSON)** export to show
+it; `calculatePRS()` only fills in models that were never loaded.
+
 `EXAMPLE_SCORES` ships with PGS000001, PGS000004, PGS000055, PGS000740 and
 PGS001808, backed by local files in `data/`.
 
@@ -84,15 +89,37 @@ that writes `#prsUsersAction`; it merges both via `getPrsDisplayUsers()` and
    `nameFromFilename()`), `totalVariants`, `pgs`, and `genome` metadata.
 4. `setCachedPRS(...)` stores it with a `cachedAt` timestamp.
 
+> The cache is **not** version-stamped. After changing anything about the scoring
+> math, click **Clear PRS Cache** — otherwise stale scores are replayed silently.
+
+---
+
+## What the results table reports
+
+Every row carries the score together with the numbers needed to read it:
+
+| Column | Source |
+|---|---|
+| PRS Score | `Σ (effect-allele dosage × reported effect_weight)`, on the model's own scale |
+| Weight Type | `weight_type` from the scoring file (`beta`, `OR`, `HR`, `NR` = not reported) |
+| Matched / Total | `matchedVariants` / `totalVariants` |
+| Match % | `matchPercent` |
+| Weight % | `weightCoverage` — share of Σ\|w\| that was scored |
+| Src | 📦 cached / 🔄 freshly calculated |
+
+Unmatched variants are omitted from the sum, never imputed or mean-substituted,
+so `Match %` and `Weight %` are the denominators for the score.
+
 ---
 
 ## 4. Downstream consumers
 
 | Consumer | Entry point | Source |
 |---|---|---|
+| Models table + metadata/CSV export | `downloadRiskModelsJson/Csv()` | `calculatePrs.js` |
 | Results table + JSON/CSV export | `downloadRiskScoresJson/Csv()` | `calculatePrs.js` |
 | Variant plots | `plotAllMatchByEffect4()`, `tabulateAllMatchByEffect()`, `renderPlotPRS()` | `plotPrs.js` |
-| File inspection modals | `inspect23File(userId)`, `inspectPGSFile(pgsId)` | `plotPrs.js` |
+| File inspection modals | `inspect23File(userId)`, `inspectPGSFile(pgsId)`, `inspectEffectWeights(pgsId)` | `plotPrs.js` |
 | Clustering heatmap | `renderCluster()` | `clust.js` |
 | AI interpretation | `summarizePrsForAI()`, `buildAIPrompt()`, `callOpenAI()` | `aiInterpret.js` |
 | In-browser LLMs | WebLLM / Transformers.js panels | `webLLM.js`, `transformersjs.js` |
@@ -121,5 +148,12 @@ for (const g of genomes) {
   for (const pgs of pgsTxts) {
     results.push({ userId: g.id, pgsId: pgs.meta.pgs_id, ...sdk.MatchOptimized(pgs, parsed) });
   }
+}
+
+// PRS is a weighted sum on the model's own scale — report it with its provenance
+for (const r of results) {
+  console.log(r.userId, r.pgsId, r.PRS, r.weightType,
+              `${r.matchedVariants}/${r.totalVariants}`,
+              `${(r.weightCoverage * 100).toFixed(1)}% of |w|`);
 }
 ```

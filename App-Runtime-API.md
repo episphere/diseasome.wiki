@@ -30,9 +30,12 @@ Also on `window` only:
 | Function | Description |
 |---|---|
 | `renderPrsUsersTable()` | The single render path for `#prsUsersAction`; merges selected + loaded users. |
+| `renderPrsScoresTable()` | The single render path for `#prsScoresAction`; merges the catalog selection with locally loaded/example models. |
 | `removeLoadedUsers(ids)` | Drops users from `loadedUsers` when unselected upstream. |
-| `downloadRiskModelsJson/Csv()` | Export the selected risk models. |
-| `downloadRiskScoresJson/Csv()` | Export `window.prsResults`. |
+| `downloadRiskModelsJson()` | Per model: the catalog record plus the full `#key=value` scoring-file header (`meta`). Variant rows excluded. Works for example models too. |
+| `downloadRiskModelsCsv()` | The models table as shown: PGS ID, Name, Trait, Weight Type, Variants, Release Date. |
+| `downloadRiskScoresJson()` | The full `window.prsResults` objects, including every matched variant. |
+| `downloadRiskScoresCsv()` | The results table as shown, incl. Weight Type, Match Rate, and Weight Coverage. |
 
 ---
 
@@ -104,10 +107,16 @@ window.renderCluster();
 |---|---|
 | `renderPlotPRS()` | Renders the PRS plot page. |
 | `plotAllMatchByEffect4(data, errDiv, div)` | Scatter of effect weight vs. chromosome position, coloured by 0/1/2 effect alleles. |
-| `tabulateAllMatchByEffect(data, div)` | Tabular companion to the plot above. |
+| `tabulateAllMatchByEffect(data, div)` | Tabular companion to the plot above. Shows `PRS = Σⱼ (wⱼ · zⱼ)`, defines `w` (the reported `effect_weight`, with its `weight_type`) and `z` (dosage 0/1/2), and prints `exp(PRS)` separately — flagged as interpretable as a relative risk only when `weight_type` is `beta` / `log(OR)` / `log(HR)`. |
 | `inspect23File(userId)` | Paginated viewer for a cached 23andMe genome. |
 | `inspectPGSFile(pgsId)` | Paginated viewer for a cached scoring file. |
+| `inspectEffectWeights(pgsId)` | Manhattan-style `scattergl` plot of every variant in a scoring file: `effect_weight` on the y-axis, chromosomes laid end-to-end by GRCh37 length on the x-axis, one colour per chromosome. Caption states the model's `weight_type`. |
 | `renderInspectPage(page)` | Pagination handler for the inspection modal. |
+
+The pie chart on the PRS plot page sizes its slices by the **sum of absolute
+effect weights** (Σ\|w\|) per group, not by variant count, so positive and
+negative weights cannot cancel. Its matched slice equals the *Absolute weight
+coverage* metric card.
 
 ---
 

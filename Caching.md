@@ -39,6 +39,13 @@ const key = `PRS: ${userId}_${pgsId}`;
 - Results served from cache are marked `fromCache: true` and shown with a 📦
   badge in the results table (🔄 = freshly calculated).
 
+> ⚠️ **Entries are not version-stamped.** The cache is keyed only by user and
+> model, so a record written by an older build of the scorer is replayed as-is.
+> After any change to the PRS math — including the removal of exponentiation —
+> click **Clear PRS Cache** (or call `clearPRSCache()`) or you will keep seeing
+> stale scores. This is deliberate: invalidation is manual so cached work is
+> never thrown away automatically.
+
 ---
 
 ## Clearing caches

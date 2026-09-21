@@ -50,10 +50,17 @@ Defined locally in `src/sdk/prs.js` (see [PRS SDK](PRS-SDK)).
 | Function | Signature | Description | B | N |
 |---|---|---|:-:|:-:|
 | `Match2` | `(mypgs, my23) => Object` | Reference implementation. Matches PGS variants to genotype rows by `hm_chr`/`hm_pos` with a nested scan — `O(n × m)`. | ✅ | ✅ |
-| `MatchOptimized` | `(mypgs, my23) => Object` | Production implementation. Builds a `"chr:pos"` hash index of the genome first — `O(n + m)`. Also returns a `complexity` report. | ✅ | ✅ |
+| `MatchOptimized` | `(mypgs, my23) => Object` | Production implementation. Builds a `"chr:pos"` hash index of the genome first — `O(n + m)` — resolving duplicate probes at each locus deterministically ([details](Duplicate-Genotype-SNPS)). Also returns a `complexity` report. | ✅ | ✅ |
 
-Both return `{ pgs_id, pgsMatchMy23, alleles, calcRiskScore, PRS, QC, QCtext }`.
-See [Data Structures](Data-Structures#prs-result).
+Both return `{ pgs_id, PRS, weightType, alleles, calcRiskScore, pgsMatchMy23,
+totalVariants, matchedVariants, unmatchedVariants, missingGenotypes,
+matchPercent, weightCoverage }`.
+
+`PRS` is the plain weighted sum `Σ (dosage × effect_weight)` — not exponentiated,
+not normalized — and `weightType` reports the catalog's `weight_type` verbatim.
+The old `QC` / `QCtext` fields were removed.
+See [Data Structures](Data-Structures#prs-result) and
+[PRS SDK → Migration](PRS-SDK#migration-from-the-qcexp-api).
 
 ---
 
@@ -96,5 +103,7 @@ const genome = await sdk.pgp.get23Txt(
 
 // 3. Score it
 const result = sdk.prs.MatchOptimized(pgs, genome);
-console.log(result.PRS, result.QC, result.QCtext);
+console.log(result.PRS, result.weightType);
+console.log(`${result.matchedVariants}/${result.totalVariants} variants,`,
+            `${(result.weightCoverage * 100).toFixed(1)}% of |w|`);
 ```

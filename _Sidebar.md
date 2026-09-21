@@ -15,6 +15,4 @@
 **Reference**
 - [Data Structures](Data-Structures)
 - [Caching](Caching)
-
-**Issues**
 - [Duplicate Genotype SNPS](Duplicate-Genotype-SNPS)
