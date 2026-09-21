@@ -5,10 +5,6 @@ polygenic risk scores (PRS) from publicly available 23andMe-format consumer geno
 [Personal Genome Project (PGP)](https://my.pgp-hms.org/) and polygenic score models from the
 [PGS Catalog](https://www.pgscatalog.org/), including model variants, effect alleles, and effect weights.
 
-PGS model metadata are accessed through the
-[PGS Catalog REST API](https://www.pgscatalog.org/rest/), with scoring files
-containing variants, effect alleles, and effect weights available through the
-[PGS Catalog download resources](https://www.pgscatalog.org/downloads/).
 
 It runs in both the browser and Node.js.
 
